@@ -2,13 +2,19 @@
 
 ## Étape 2 — Problèmes du `stack.yml` initial
 
-| Problème | Symptôme ou risque | Correction |
+| Ligne fautive dans le `stack.yml` initial | Symptôme ou risque | Correction |
 |---|---|---|
-| `build:` est utilisé avec `docker stack deploy` | Swarm ignore la construction locale et les nœuds ne disposent pas nécessairement de l'image | Construire et pousser les images dans le registry, puis utiliser uniquement `image:` |
-| Le mot de passe PostgreSQL est écrit dans `environment` | Le secret apparaît dans le fichier, l'inspection de service et l'historique shell | Créer `quickpoll_db_password` avec `docker secret` et utiliser `*_PASSWORD_FILE` |
-| Un seul réseau `quickpoll` relie tous les services | Le front peut atteindre directement Redis et PostgreSQL | Séparer les réseaux `front` et `backend` ; le front n'est présent que sur `front` |
-| PostgreSQL n'a ni contrainte de placement ni stockage adapté au placement | La base peut démarrer sur un autre nœud et le volume local peut devenir inaccessible ou vide | Ajouter le label `db=true`, une contrainte de placement et un volume persistant |
-| `depends_on` et `restart_policy.condition: none` ne garantissent pas la disponibilité | `depends_on` est ignoré par Swarm et l'API ne redémarre pas après une base indisponible | Ajouter un retry applicatif, un healthcheck et une politique `on-failure` |
+| `front.build` / `api.build` / `worker.build` (lignes 5, 12 et 30) | Swarm ignore la construction locale et les nœuds ne disposent pas nécessairement de l'image | Construire et pousser les images dans le registry, puis utiliser uniquement `image:` |
+| `api.environment.DB_PASSWORD` (ligne 18), `worker.environment.DB_PASSWORD` (ligne 36) et `postgres.environment.POSTGRES_PASSWORD` (ligne 48) | Le secret apparaît dans le fichier, l'inspection de service et l'historique shell | Créer `quickpoll_db_password` avec `docker secret` et utiliser `*_PASSWORD_FILE` |
+| `postgres.ports` (lignes 49-50) | La base est accessible depuis le réseau des nœuds, alors qu'elle ne doit être joignable que par les services internes | Supprimer la publication du port ; PostgreSQL reste accessible via le réseau overlay `backend` |
+| Absence de `postgres.deploy.placement` (après la ligne 55) | La base peut démarrer sur un autre nœud et le volume local peut devenir inaccessible ou vide | Ajouter le label `db=true`, une contrainte de placement et un volume persistant |
+| `api.deploy.restart_policy.condition: none` (ligne 28) et `depends_on` (lignes 22-24) | `depends_on` est ignoré par Swarm et l'API ne redémarre pas après une base indisponible | Ajouter un retry applicatif, un healthcheck et une politique `on-failure` |
+
+La séparation des réseaux est une correction complémentaire de l'étape 3 :
+`front` est uniquement connecté au réseau `front`, tandis que `redis`,
+`postgres` et `worker` sont uniquement connectés à `backend`. L'API est
+connectée aux deux réseaux pour faire le lien entre le front et les services
+internes.
 
 ## Question 1.1
 
@@ -48,3 +54,149 @@ API_TAG=v2 docker stack deploy -c stack.yml quickpoll
 API_TAG=v3 docker stack deploy -c stack.yml quickpoll
 docker service inspect quickpoll_api --format '{{.UpdateStatus.State}}'
 ```
+
+## Résultats des tests réalisés
+
+Les tests ont été exécutés sur un cluster Swarm de trois nœuds :
+
+```text
+manager     Ready   Active   Leader
+worker-01   Ready   Active
+worker-02   Ready   Active
+```
+
+Le service registry a été déployé avec une seule réplique et les images
+applicatives ont été construites puis poussées dans le registry privé.
+
+### Déploiement initial
+
+Après création du secret `quickpoll_db_password` et déploiement de la stack,
+les cinq services étaient opérationnels :
+
+```text
+quickpoll_api       3/3
+quickpoll_front     2/2
+quickpoll_postgres  1/1
+quickpoll_redis     1/1
+quickpoll_worker    1/1
+```
+
+Vérifications effectuées :
+
+```sh
+curl http://127.0.0.1:8080/api/health
+```
+
+Résultat :
+
+```json
+{"status":"ok"}
+```
+
+Un vote a été envoyé avec succès et retrouvé dans les résultats :
+
+```json
+{"version":"v2","results":[{"option":"swarm","count":1}]}
+```
+
+### Rolling update v1 vers v2
+
+La commande suivante a été exécutée :
+
+```sh
+API_TAG=v2 docker stack deploy -c stack.yml quickpoll
+```
+
+Les trois réplicas ont été remplacés progressivement avec `parallelism: 1`
+et `order: start-first`. La sonde a continué à recevoir des réponses HTTP
+200 pendant le remplacement et a terminé avec :
+
+```text
+TOTAL ok=... ko=0
+```
+
+La version servie après la mise à jour était :
+
+```json
+{"version":"v2","host":"..."}
+```
+
+### Rollback v3 vers v2
+
+La version volontairement cassée a été déployée avec :
+
+```sh
+API_TAG=v3 docker stack deploy -c stack.yml quickpoll
+```
+
+Le healthcheck a détecté l'échec de v3 et Swarm a déclenché le rollback
+automatique. Résultat vérifié :
+
+```text
+image=127.0.0.1:5000/quickpoll-api:v2@sha256:...
+update=rollback_completed
+```
+
+L'API est donc revenue automatiquement en v2 avec trois réplicas actifs.
+
+### Test chaos avec drain
+
+Le nœud `worker-02`, qui ne portait pas PostgreSQL, a été drainé :
+
+```sh
+docker node update --availability drain worker-02
+```
+
+Les tâches ont été redistribuées vers `manager` et `worker-01`. PostgreSQL
+est resté sur `worker-01`, le nœud portant le label `db=true`. Pendant le
+drain, les vérifications suivantes ont continué à fonctionner :
+
+```json
+{"status":"ok"}
+```
+
+```json
+{"version":"v2","results":[{"option":"swarm","count":1}]}
+```
+
+Le nœud a ensuite été remis en fonctionnement :
+
+```sh
+docker node update --availability active worker-02
+```
+
+État final vérifié :
+
+```text
+quickpoll_api       3/3
+quickpoll_front     2/2
+quickpoll_postgres  1/1
+quickpoll_redis     1/1
+quickpoll_worker    1/1
+```
+
+## Captures d'écran
+
+### Déploiement et réplicas
+
+![État des réplicas](<./capture replicas.png>)
+
+![Accès à l'application depuis le poste physique](<./capture curl depuis post physique.png>)
+
+### Rolling update v1 vers v2
+
+![Rolling update v1 vers v2](<./capture v1-v2.png>)
+
+![Sonde avec zéro erreur](<./capture ko=0.png>)
+
+![Suivi des versions v1, v2 et v3](<./capture v1 v2 v3.png>)
+
+### Rollback automatique v3 vers v2
+
+![Rollback terminé](<./capture collback completed.png>)
+
+### Test chaos
+
+![Drain du worker](<./capture drain.png>)
+
+![Redistribution pendant le chaos test](<./capture chaos.png>)
