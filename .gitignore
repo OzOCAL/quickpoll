@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Node.js dependencies and logs
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editor and local tooling files
+.vscode/
+.idea/
