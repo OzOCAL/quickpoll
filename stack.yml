@@ -88,6 +88,34 @@ services:
       restart_policy:
         condition: on-failure
 
+  backup:
+    image: postgres:17-alpine
+    environment:
+      DB_HOST: postgres
+      PGUSER: quickpoll
+      PGDATABASE: quickpoll
+      PGPASSWORD_FILE: /run/secrets/db_password
+      INTERVAL: "60"
+      KEEP: "10"
+    secrets:
+      - source: db_password
+        target: db_password
+    configs:
+      - source: backup_script
+        target: /backup.sh
+    volumes:
+      - backups:/backups
+    networks:
+      - backend
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.backup == true
+      restart_policy:
+        condition: on-failure
+
   postgres:
     image: postgres:16-alpine
     environment:
@@ -120,5 +148,10 @@ secrets:
     external: true
     name: quickpoll_db_password
 
+configs:
+  backup_script:
+    file: ./backup.sh
+
 volumes:
   pgdata:
+  backups:
