@@ -1,0 +1,41 @@
+$ docker network create --driver overlay --attachable proxy
+7q6lobxm73hk2txgmbn3vktdr
+
+$ docker service create --name rr --network proxy --replicas 3 --endpoint-mode dnsrr traefik/whoami:v1.11
+rr 3/3
+
+$ docker run --rm --network proxy alpine:3.20 nslookup rr
+Server:		127.0.0.11
+Address:	127.0.0.11:53
+
+Non-authoritative answer:
+Name:	rr
+Address: 10.0.3.4
+Name:	rr
+Address: 10.0.3.3
+Name:	rr
+Address: 10.0.3.2
+
+Non-authoritative answer:
+
+
+$ docker run --rm --network quickpoll_front alpine:3.20 nslookup api
+Server:		127.0.0.11
+Address:	127.0.0.11:53
+
+Non-authoritative answer:
+
+Non-authoritative answer:
+Name:	api
+Address: 10.0.1.5
+
+
+$ docker service inspect rr --format {{json .Endpoint.VirtualIPs}} mode={{.Spec.EndpointSpec.Mode}}
+null mode=dnsrr
+
+$ docker service update --publish-add published=8082,target=80 rr
+Error response from daemon: rpc error: code = InvalidArgument desc = EndpointSpec: port published with ingress mode can't be used with dnsrr mode
+
+$ docker service rm rr
+rr
+

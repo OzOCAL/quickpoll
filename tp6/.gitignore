@@ -1,0 +1,7 @@
+.DS_Store
+*.dump
+*.dump.tmp
+backups/
+# fichier du secret de la base, jamais dans Git
+db_password*.txt
+*.secret

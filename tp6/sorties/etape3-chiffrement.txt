@@ -1,0 +1,22 @@
+$ docker network inspect quickpoll_backend --format "{{json .Options}}"
+{"com.docker.network.driver.overlay.vxlanid_list":"4102","encrypted":"true"}
+$ docker network inspect quickpoll_front --format "{{json .Options}}"
+{"com.docker.network.driver.overlay.vxlanid_list":"4101"}
+
+# associations IPsec (SA) présentes sur worker-01, le nœud de la base :
+Unable to find image 'alpine:3.20' locally
+3.20: Pulling from library/alpine
+3f26bc2dec0b: Pulling fs layer
+3f26bc2dec0b: Verifying Checksum
+3f26bc2dec0b: Download complete
+3f26bc2dec0b: Pull complete
+Digest: sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+Status: Downloaded newer image for alpine:3.20
+src 172.20.0.4 dst 172.20.0.3
+	proto esp spi 0x2f2a3d23 reqid 13681891 mode transport
+src 172.20.0.4 dst 172.20.0.3
+	proto esp spi 0xbd305041 reqid 13681891 mode transport
+src 172.20.0.3 dst 172.20.0.4
+	proto esp spi 0x7a92c554 reqid 13681891 mode transport
+
+nombre de SA: 8
