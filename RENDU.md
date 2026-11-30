@@ -179,24 +179,184 @@ quickpoll_worker    1/1
 
 ### Déploiement et réplicas
 
-![État des réplicas](<./capture replicas.png>)
+![État des réplicas](<./captures-tp4/capture replicas.png>)
 
-![Accès à l'application depuis le poste physique](<./capture curl depuis post physique.png>)
+![Accès à l'application depuis le poste physique](<./captures-tp4/capture curl depuis post physique.png>)
 
 ### Rolling update v1 vers v2
 
-![Rolling update v1 vers v2](<./capture v1-v2.png>)
+![Rolling update v1 vers v2](<./captures-tp4/capture v1-v2.png>)
 
-![Sonde avec zéro erreur](<./capture ko=0.png>)
+![Sonde avec zéro erreur](<./captures-tp4/capture ko=0.png>)
 
-![Suivi des versions v1, v2 et v3](<./capture v1 v2 v3.png>)
+![Suivi des versions v1, v2 et v3](<./captures-tp4/capture v1 v2 v3.png>)
 
 ### Rollback automatique v3 vers v2
 
-![Rollback terminé](<./capture collback completed.png>)
+![Rollback terminé](<./captures-tp4/capture collback completed.png>)
 
 ### Test chaos
 
-![Drain du worker](<./capture drain.png>)
+![Drain du worker](<./captures-tp4/capture drain.png>)
 
-![Redistribution pendant le chaos test](<./capture chaos.png>)
+![Redistribution pendant le chaos test](<./captures-tp4/capture chaos.png>)
+
+## TP5 — Données, sauvegardes et perte du nœud de la base
+
+### Mise en place du service de sauvegarde
+
+Le fichier [backup.sh](./backup.sh) réalise un `pg_dump` PostgreSQL au format
+custom toutes les 60 secondes. Le dump est d'abord écrit dans un fichier
+`.tmp`, puis renommé une fois terminé. Ce renommage évite qu'une restauration
+puisse sélectionner un fichier partiellement écrit. Les 10 sauvegardes les
+plus récentes sont conservées.
+
+Le service `backup` utilise l'image `postgres:17-alpine`, le réseau `backend`,
+le secret `quickpoll_db_password` et le volume `backups`. Il est placé sur un
+nœud différent de PostgreSQL avec :
+
+```sh
+docker node update --label-add backup=true <NOM_D_UN_NOEUD_NON_DB>
+docker stack deploy -c stack.yml quickpoll
+```
+
+Le service doit être vérifié avec :
+
+```sh
+docker service logs -f quickpoll_backup
+docker service ps quickpoll_backup
+docker exec "$(docker ps -qf name=quickpoll_backup)" ls -l /backups
+docker exec "$(docker ps -qf name=quickpoll_backup)" sh -c \
+  'pg_restore --list "$(ls -1t /backups/*.dump | head -1)" | head'
+```
+
+La sauvegarde doit tourner sur un autre nœud que la base : un volume Docker
+local n'est pas partagé entre les nœuds. Une panne du nœud PostgreSQL ne doit
+donc pas supprimer à la fois la base et toutes les sauvegardes.
+
+Dans le cluster utilisé, PostgreSQL tourne sur `worker-01` et le service
+`backup` sur `worker-02`, grâce aux labels `db=true` et `backup=true`. Le
+premier dump a été vérifié sur `worker-02` :
+
+```text
+/backups/quickpoll-20261104-160636.dump
+Archive format: CUSTOM
+Dumped from database version: 16.15
+```
+
+### Restauration ponctuelle
+
+Le script [hammer.sh](./scripts/hammer.sh) envoie des votes à l'API actuelle
+(`/api/vote`). Il peut être lancé avec un nombre limité de votes :
+
+```sh
+COUNT=5 ./scripts/hammer.sh http://127.0.0.1:8080
+```
+
+Pour restaurer le dernier dump, créer une tâche ponctuelle sur le réseau
+backend et le nœud portant `backup=true` :
+
+```sh
+docker service create --name restore --mode replicated-job \
+  --network quickpoll_backend \
+  --secret source=quickpoll_db_password,target=db_password \
+  --constraint 'node.labels.backup == true' \
+  --mount type=volume,source=quickpoll_backups,target=/backups \
+  postgres:17-alpine sh -c '
+    export PGPASSWORD="$(cat /run/secrets/db_password)"
+    f="$(ls -1t /backups/*.dump | head -1)"
+    echo "restoring $f"
+    pg_restore -h postgres -U quickpoll -d quickpoll --clean --if-exists "$f"
+    rc=$?
+    test "$rc" -eq 0 -o "$rc" -eq 1
+  '
+docker service ls --filter name=restore
+docker service logs restore
+docker service rm restore
+```
+
+Le nom réel du volume de sauvegarde doit être confirmé avec :
+
+```sh
+docker volume ls --filter name=backups
+```
+
+Avec une sauvegarde toutes les 60 secondes, le RPO théorique maximal est de
+60 secondes, auquel s'ajoute le temps nécessaire à l'écriture du dump.
+
+Dans l'environnement de test, `pg_dump` 17 a été utilisé avec un serveur
+PostgreSQL 16. `pg_restore` 17 a signalé l'option `transaction_timeout`,
+inconnue du serveur 16, mais a restauré les tables correctement ; le code
+retour `1` correspondant à cet avertissement est donc accepté explicitement
+dans la tâche ponctuelle. `pg_restore` 16 ne peut pas lire le format de dump
+1.16 produit par `pg_dump` 17.
+
+Le scénario réalisé a donné :
+
+- état avant restauration : 11 votes ;
+- dump restauré : `quickpoll-20261104-160937.dump` ;
+- état après restauration : 6 votes ;
+- votes perdus : 5, ceux ajoutés après le dump.
+
+### Procédure de déplacement sans perte volontaire
+
+Avant le déplacement, il faut arrêter l'arrivée de nouveaux votes ou mettre
+l'API en maintenance afin qu'aucun vote ne soit accepté entre la sauvegarde et
+la bascule. La procédure est :
+
+1. lancer une sauvegarde ponctuelle ;
+2. attendre sa réussite dans les logs ;
+3. retirer le label `db` du nœud source ;
+4. ajouter `db=true` au nœud cible ;
+5. attendre que PostgreSQL soit sain sur le nœud cible ;
+6. restaurer le dernier dump ;
+7. vérifier `/api/health` et `/api/results` ;
+8. réactiver les votes et mesurer le premier vote accepté.
+
+Le temps entre l'arrêt des votes et le premier vote accepté constitue le temps
+d'indisponibilité observé.
+
+### Perte du nœud PostgreSQL
+
+Le test de panne doit être exécuté uniquement après avoir vérifié qu'une
+sauvegarde existe sur le nœud `backup=true`. Pendant le test, lancer :
+
+```sh
+./scripts/hammer.sh http://127.0.0.1:8080
+```
+
+Puis arrêter le nœud qui porte PostgreSQL. Avec le volume local actuel,
+Swarm peut recréer la tâche ailleurs mais ne peut pas déplacer les données du
+volume. La base ne redémarre donc pas automatiquement avec les données
+présentes.
+
+Pour rétablir le service sans l'ancien nœud :
+
+```sh
+docker node update --label-add db=true <NOUVEAU_NOEUD>
+docker stack deploy -c stack.yml quickpoll
+```
+
+Attendre que PostgreSQL soit sain, restaurer le dernier dump avec la tâche
+`restore`, puis noter :
+
+- l'heure de la panne ;
+- l'heure du premier retour HTTP 200 de `/api/health` ;
+- l'heure du premier vote accepté ;
+- le nombre de votes perdus.
+
+Le temps entre panne et retour est le RTO mesuré. Les votes absents du dernier
+dump représentent le RPO réellement mesuré. Au retour de l'ancien nœud, son
+ancien volume reste local à ce nœud : il ne faut pas remettre le label `db`
+dessus sans vérifier explicitement quel volume contient les données les plus
+récentes.
+
+La restauration et la perte réelle du nœud PostgreSQL doivent être jouées et
+chronométrées séparément : elles arrêtent volontairement le service de base et
+ne sont pas déclenchées automatiquement par le déploiement.
+
+### Rendu détaillé du TP5
+
+Le rendu complet du TP5 (stack, script de sauvegarde, runbook, réponses aux
+questions, captures et tableau RPO/RTO) se trouve dans
+[tp5/README.md](./tp5/README.md).

@@ -1,0 +1,19 @@
+15:08:48  === bascule de la base worker-02 -> worker-01 ===
+15:08:48  labels : manager=map[backup:true] worker-01=map[] worker-02=map[db:true] 
+15:08:48  total avant : 1919 votes
+15:08:48  T0 : worker et backup mis à 0 (les votes s'accumulent dans Redis)
+15:08:54  worker arrêté, total figé dans la base : 1933 votes
+          dump-now.0.s95kdc1t6ubf@manager    | saved /backups/quickpoll-20261130-150854-bascule.dump (64.0K)
+15:08:57  dump terminé : /backups/quickpoll-20261130-150854-bascule.dump
+15:08:57  bascule de l'étiquette db : worker-02 -> worker-01
+15:09:04  base saine sur worker-01 (/run/postgresql:5432 - accepting connections)
+          restore.0.00kyjgwc83s4@manager    | pg_restore: error: could not execute query: ERROR:  unrecognized configuration parameter "transaction_timeout"
+          restore.0.00kyjgwc83s4@manager    | Command was: SET transaction_timeout = 0;
+          restore.0.00kyjgwc83s4@manager    | pg_restore: warning: errors ignored on restore: 1
+          restore.0.00kyjgwc83s4@manager    | restoring /backups/quickpoll-20261130-150854-bascule.dump
+15:09:08  restauration terminée : 1933 votes dans la base sur worker-01 (attendu : 1933)
+15:09:08  votes en attente dans Redis : 37 ; relance du worker et du backup
+15:09:10  T1 : file Redis vidée, votes de nouveau écrits en base
+15:09:10  durée de la bascule (T1 - T0) : 22 s
+15:09:10  total après : 0 votes
+rc=0  avant=1895  hammer ok=86 ko=5  attendu=1981  final=1981
