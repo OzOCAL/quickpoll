@@ -1,0 +1,14 @@
+$ curl -s -o /dev/null -w "%{http_code}" http://traefik.localhost:8080/dashboard/
+200
+$ curl -s http://traefik.localhost:8080/api/http/routers   (nom, règle, service, état)
+dashboard@swarm              Host(`traefik.localhost`)                                  -> api@internal         enabled 
+quickpoll@swarm              Host(`quickpoll.localhost`)                                -> quickpoll            enabled 
+whoami-path@swarm            Host(`quickpoll.localhost`) && PathPrefix(`/whoami`)       -> whoami               enabled ['whoami-strip@swarm']
+whoami@swarm                 Host(`whoami.localhost`)                                   -> whoami               enabled 
+$ curl -s http://traefik.localhost:8080/api/http/services   (serveurs de chaque service)
+api@internal                 []
+dashboard@internal           []
+dashboard@swarm              ['http://10.0.3.12:8080']
+noop@internal                []
+quickpoll@swarm              ['http://10.0.3.22:80', 'http://10.0.3.15:80']
+whoami@swarm                 ['http://10.0.3.18:80', 'http://10.0.3.20:80', 'http://10.0.3.19:80']

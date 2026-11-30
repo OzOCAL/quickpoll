@@ -1,0 +1,6 @@
+16:20:47 req=51 http=502
+16:20:50 req=53 http=000
+16:20:53 req=55 http=000
+16:20:56 req=56 http=000
+16:20:59 req=57 http=000
+TOTAL ok=245 ko=5

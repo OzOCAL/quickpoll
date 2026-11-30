@@ -1,0 +1,43 @@
+# Étape 6
+$ curl -s http://quickpoll.localhost:8080/api/health
+{"status":"ok"}  [200]
+$ curl -s http://quickpoll.localhost:8080/api/version
+{"version":"v2","host":"b1702f10202c"}  [200]
+$ curl -s http://quickpoll.localhost:8080/ | grep -i title
+  <title>QuickPoll</title>
+$ curl -s -w "[%{http_code}]" http://localhost:8080/
+404 page not found
+  [404]
+
+# Étape 7 : 6 requêtes sur whoami.localhost puis 3 sur quickpoll.localhost/whoami
+Hostname: 2867c59786b7 IP: 10.0.3.19 X-Forwarded-For: 172.20.0.5 X-Real-Ip: 172.20.0.5 
+Hostname: 635ed75eb7f4 IP: 10.0.3.18 X-Forwarded-For: 172.20.0.5 X-Real-Ip: 172.20.0.5 
+Hostname: 8f9aa5e65c3a IP: 10.0.3.20 X-Forwarded-For: 172.20.0.5 X-Real-Ip: 172.20.0.5 
+Hostname: 635ed75eb7f4 IP: 10.0.3.18 X-Forwarded-For: 172.20.0.5 X-Real-Ip: 172.20.0.5 
+Hostname: 8f9aa5e65c3a IP: 10.0.3.20 X-Forwarded-For: 172.20.0.5 X-Real-Ip: 172.20.0.5 
+Hostname: 2867c59786b7 IP: 10.0.3.19 X-Forwarded-For: 172.20.0.5 X-Real-Ip: 172.20.0.5 
+Hostname: 8f9aa5e65c3a GET /hello HTTP/1.1 X-Forwarded-For: 172.20.0.5 X-Forwarded-Prefix: /whoami 
+Hostname: 2867c59786b7 GET /hello HTTP/1.1 X-Forwarded-For: 172.20.0.5 X-Forwarded-Prefix: /whoami 
+Hostname: 635ed75eb7f4 GET /hello HTTP/1.1 X-Forwarded-For: 172.20.0.5 X-Forwarded-Prefix: /whoami 
+
+$ curl -s http://whoami.localhost:8080/  (réponse complète)
+Hostname: 2867c59786b7
+IP: 127.0.0.1
+IP: ::1
+IP: 10.0.3.19
+IP: 172.18.0.6
+RemoteAddr: 10.0.3.12:35072
+GET / HTTP/1.1
+Host: whoami.localhost:8080
+User-Agent: curl/8.7.1
+Accept: */*
+Accept-Encoding: gzip
+X-Forwarded-For: 172.20.0.5
+X-Forwarded-Host: whoami.localhost:8080
+X-Forwarded-Port: 8080
+X-Forwarded-Proto: http
+X-Forwarded-Server: 6a395cdba064
+X-Real-Ip: 172.20.0.5
+
+# IP du conteneur socat (quickpoll-access) qui relaie le port 8080 du Mac vers le manager :
+172.20.0.5

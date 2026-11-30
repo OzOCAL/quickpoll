@@ -1,0 +1,190 @@
+# QuickPoll — stack de production Docker Swarm
+#
+# Préparer le secret avant le déploiement :
+#   printf '%s' 'mot-de-passe' | docker secret create quickpoll_db_password -
+
+services:
+  front:
+    image: ${REGISTRY:-127.0.0.1:5000}/quickpoll-front:${FRONT_TAG:-v1}
+    # plus de port publié : seul Traefik (stack proxy) est exposé
+    networks:
+      - front
+      - proxy
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+      labels:
+        traefik.enable: "true"
+        traefik.http.routers.quickpoll.rule: Host(`quickpoll.localhost`)
+        traefik.http.routers.quickpoll.entrypoints: web
+        traefik.http.services.quickpoll.loadbalancer.server.port: "80"
+        # Traefik envoie au VIP du service (équilibrage IPVS de Swarm) au lieu des IP des tâches
+        traefik.swarm.lbswarm: "true"
+
+  whoami:
+    image: traefik/whoami:v1.11
+    networks:
+      - proxy
+    deploy:
+      replicas: 3
+      labels:
+        traefik.enable: "true"
+        # whoami.localhost
+        traefik.http.routers.whoami.rule: Host(`whoami.localhost`)
+        traefik.http.routers.whoami.entrypoints: web
+        traefik.http.routers.whoami.service: whoami
+        # quickpoll.localhost/whoami : règle plus longue, donc prioritaire sur le routeur quickpoll
+        traefik.http.routers.whoami-path.rule: Host(`quickpoll.localhost`) && PathPrefix(`/whoami`)
+        traefik.http.routers.whoami-path.entrypoints: web
+        traefik.http.routers.whoami-path.service: whoami
+        traefik.http.routers.whoami-path.middlewares: whoami-strip
+        traefik.http.middlewares.whoami-strip.stripprefix.prefixes: /whoami
+        traefik.http.services.whoami.loadbalancer.server.port: "80"
+
+  api:
+    image: ${REGISTRY:-127.0.0.1:5000}/quickpoll-api:${API_TAG:-v1}
+    environment:
+      DB_HOST: postgres
+      DB_USER: quickpoll
+      DB_NAME: quickpoll
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      REDIS_URL: redis://redis:6379
+    secrets:
+      - source: db_password
+        target: db_password
+    networks:
+      - front
+      - backend
+    deploy:
+      replicas: 3
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 10
+        window: 60s
+      update_config:
+        parallelism: 1
+        delay: 5s
+        order: start-first
+        failure_action: rollback
+        monitor: 30s
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+        order: start-first
+        monitor: 30s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          require('http').get('http://127.0.0.1:3000/api/health',
+          r => process.exit(r.statusCode === 200 ? 0 : 1))
+          .on('error', () => process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  worker:
+    image: ${REGISTRY:-127.0.0.1:5000}/quickpoll-worker:${WORKER_TAG:-v1}
+    environment:
+      DB_HOST: postgres
+      DB_USER: quickpoll
+      DB_NAME: quickpoll
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      REDIS_URL: redis://redis:6379
+    secrets:
+      - source: db_password
+        target: db_password
+    networks:
+      - backend
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+
+  redis:
+    # image recopiée dans le registry privé (TP5 : limite de téléchargement du Docker Hub)
+    image: ${REGISTRY:-127.0.0.1:5000}/redis:7-alpine
+    networks:
+      - backend
+    deploy:
+      restart_policy:
+        condition: on-failure
+
+  backup:
+    image: postgres:17-alpine
+    environment:
+      DB_HOST: postgres
+      PGUSER: quickpoll
+      PGDATABASE: quickpoll
+      PGPASSWORD_FILE: /run/secrets/db_password
+      INTERVAL: "60"
+      KEEP: "10"
+    secrets:
+      - source: db_password
+        target: db_password
+    configs:
+      - source: backup_script
+        target: /backup.sh
+    volumes:
+      - backups:/backups
+    networks:
+      - backend
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.backup == true
+      restart_policy:
+        condition: on-failure
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: quickpoll
+      POSTGRES_DB: quickpoll
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - source: db_password
+        target: db_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.db == true
+      restart_policy:
+        condition: on-failure
+
+networks:
+  front:
+    driver: overlay
+    attachable: true
+  backend:
+    driver: overlay
+    driver_opts:
+      encrypted: "true"   # IPsec entre les nœuds pour le trafic api/worker/backup <-> postgres/redis
+  proxy:
+    external: true   # créé à l'étape 4, partagé avec la stack proxy (Traefik)
+
+secrets:
+  db_password:
+    external: true
+    name: quickpoll_db_password
+
+configs:
+  backup_script:
+    file: ./backup.sh
+
+volumes:
+  pgdata:
+  backups:

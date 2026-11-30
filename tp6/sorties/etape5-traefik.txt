@@ -1,0 +1,17 @@
+Creating service proxy_traefik
+$ docker service ls
+proxy_traefik 1/1 
+quickpoll_api 3/3 
+quickpoll_backup 1/1 
+quickpoll_front 2/2 
+quickpoll_postgres 1/1 
+quickpoll_redis 1/1 
+quickpoll_worker 1/1 
+registry 1/1 *:5000->5000/tcp
+$ docker service inspect quickpoll_front --format {{json .Endpoint.Ports}}
+null
+$ curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/
+404
+$ curl -s http://quickpoll.localhost:8080/api/health   (avant les étiquettes de l étape 6)
+404 page not found
+ 404

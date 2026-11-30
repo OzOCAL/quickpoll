@@ -1,0 +1,27 @@
+$ docker network ls --filter driver=overlay
+NAME                DRIVER    SCOPE
+ingress             overlay   swarm
+proxy               overlay   swarm
+quickpoll_backend   overlay   swarm
+quickpoll_front     overlay   swarm
+$ docker service ls
+NAME                 REPLICAS   IMAGE
+proxy_traefik        1/1        traefik:v3.6
+quickpoll_api        3/3        127.0.0.1:5000/quickpoll-api:v2
+quickpoll_backup     1/1        postgres:17-alpine
+quickpoll_front      2/2        127.0.0.1:5000/quickpoll-front:v1
+quickpoll_postgres   1/1        postgres:16-alpine
+quickpoll_redis      1/1        127.0.0.1:5000/redis:7-alpine
+quickpoll_whoami     3/3        traefik/whoami:v1.11
+quickpoll_worker     1/1        127.0.0.1:5000/quickpoll-worker:v1
+registry             1/1        registry:2
+$ curl -s http://quickpoll.localhost:8080/api/version
+{"version":"v2","host":"b1702f10202c"}
+$ curl -s http://quickpoll.localhost:8080/api/results
+{"version":"v2","results":[{"option":"kubernetes","count":659},{"option":"nomad","count":660},{"option":"swarm","count":662}]}
+$ curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/
+404
+$ docker service inspect quickpoll_front --format "{{json .Endpoint.Ports}}"
+null
+$ docker network inspect quickpoll_backend --format "{{json .Options}}"
+{"com.docker.network.driver.overlay.vxlanid_list":"4102","encrypted":"true"}

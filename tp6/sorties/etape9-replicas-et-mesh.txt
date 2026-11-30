@@ -1,0 +1,31 @@
+$ docker service scale proxy_traefik=2
+$ docker service ps proxy_traefik
+proxy_traefik.1 manager Running | Running 5 minutes ago | 
+proxy_traefik.1 manager Shutdown | Failed 5 minutes ago | "starting container failed: failed to set up container networking: container f7841259b9ff50e27fba9d1a7d6d98df1ce32656bbd439680b20812c60a879e1: endpoint join on GW Network failed: driver failed programming external connectivity on endpoint gateway_e53f2a4d3a3f (cc4f45f14fb06159a2234200cf0a2cce8693a17aa04e3b14777cf05c8f4a92d4): failed to bind host port for 0.0.0.0:8080:172.18.0.6:80/tcp: address already in use"
+proxy_traefik.2  Running | Pending 14 seconds ago | "no suitable node (scheduling constraints not satisfied on 2 nodes; host-mode port already in use on 1 node)"
+$ docker service ls --filter name=proxy_traefik
+proxy_traefik 1/2
+$ docker service scale proxy_traefik=1
+
+# Depuis worker-02 :
+$ wget -T 3 -qO- http://worker-01:8080/
+wget: can't connect to remote host (172.20.0.3): Connection refused
+(code retour 1)
+$ wget -T 3 -qO- http://worker-02:8080/
+wget: can't connect to remote host (172.20.0.4): Connection refused
+(code retour 1)
+$ wget -T 3 -qO- http://manager:8080/
+wget: server returned error: HTTP/1.1 404 Not Found
+(code retour 1)
+$ wget -T 3 -qO- --header 'Host: whoami.localhost' http://manager:8080/ | head -1
+Hostname: 8f9aa5e65c3a
+# Pour comparaison, le registry (publié en mode ingress, routing mesh) répond sur tous les nœuds :
+$ wget -qO- http://worker-01:5000/v2/_catalog
+{"repositories":["quickpoll-api","quickpoll-front","quickpoll-worker","redis"]}
+
+$ wget -qO- http://worker-02:5000/v2/_catalog
+{"repositories":["quickpoll-api","quickpoll-front","quickpoll-worker","redis"]}
+
+$ wget -qO- http://manager:5000/v2/_catalog
+{"repositories":["quickpoll-api","quickpoll-front","quickpoll-worker","redis"]}
+

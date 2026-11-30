@@ -1,0 +1,15 @@
+$ docker service ps quickpoll_front → conteneur sur worker-02
+$ wget -T 3 -qO- http://api:3000/api/health
+{"status":"ok"}
+$ nc -zv -w 3 postgres 5432
+nc: bad address 'postgres'
+code retour: 1
+$ nslookup postgres
+
+Non-authoritative answer:
+
+$ ip -4 addr (réseaux du conteneur front)
+lo 127.0.0.1/8
+eth0 10.0.0.17/24
+eth1 172.18.0.5/16
+eth2 10.0.2.10/24

@@ -1,0 +1,47 @@
+$ docker run --rm --network quickpoll_front alpine:3.20 nslookup api
+Server:		127.0.0.11
+Address:	127.0.0.11:53
+
+Non-authoritative answer:
+
+Non-authoritative answer:
+Name:	api
+Address: 10.0.2.2
+
+
+$ docker run --rm --network quickpoll_front alpine:3.20 nslookup tasks.api
+Server:		127.0.0.11
+Address:	127.0.0.11:53
+
+Non-authoritative answer:
+
+Non-authoritative answer:
+Name:	tasks.api
+Address: 10.0.2.5
+Name:	tasks.api
+Address: 10.0.2.3
+Name:	tasks.api
+Address: 10.0.2.4
+
+
+$ docker service inspect quickpoll_api --format {{json .Endpoint.VirtualIPs}}
+[{"NetworkID":"ygcvmyy949miiei2js02ptqp0","Addr":"10.0.1.2/24"},{"NetworkID":"trrjbjf9roahl5hkk33ldwjed","Addr":"10.0.2.2/24"}]
+
+$ docker network ls --filter name=quickpoll --format {{.ID}} {{.Name}}
+ygcvmyy949mi quickpoll_backend
+trrjbjf9roah quickpoll_front
+
+$ docker run --rm --network quickpoll_front alpine:3.20 nslookup postgres
+Server:		127.0.0.11
+Address:	127.0.0.11:53
+
+Non-authoritative answer:
+
+Non-authoritative answer:
+
+
+$ docker run --rm --network quickpoll_backend alpine:3.20 true
+docker: Error response from daemon: failed to set up container networking: Could not attach to network quickpoll_backend: rpc error: code = PermissionDenied desc = network quickpoll_backend not manually attachable
+
+Run 'docker run --help' for more information
+

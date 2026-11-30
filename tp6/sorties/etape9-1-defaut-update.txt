@@ -1,0 +1,3 @@
+16:17:49 docker service update --image 127.0.0.1:5000/quickpoll-front:v1.1 quickpoll_front
+quickpoll_front
+16:18:02 mise à jour terminée
