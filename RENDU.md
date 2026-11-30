@@ -179,27 +179,27 @@ quickpoll_worker    1/1
 
 ### Déploiement et réplicas
 
-![État des réplicas](<./captures-tp4/capture replicas.png>)
+![État des réplicas](./captures-tp4/06-replicas.png)
 
-![Accès à l'application depuis le poste physique](<./captures-tp4/capture curl depuis post physique.png>)
+![Accès à l'application depuis le poste physique](./captures-tp4/03-curl-depuis-post-physique.png)
 
 ### Rolling update v1 vers v2
 
-![Rolling update v1 vers v2](<./captures-tp4/capture v1-v2.png>)
+![Rolling update v1 vers v2](./captures-tp4/08-v1-v2.png)
 
-![Sonde avec zéro erreur](<./captures-tp4/capture ko=0.png>)
+![Sonde avec zéro erreur](./captures-tp4/05-ko=0.png)
 
-![Suivi des versions v1, v2 et v3](<./captures-tp4/capture v1 v2 v3.png>)
+![Suivi des versions v1, v2 et v3](./captures-tp4/07-v1-v2-v3.png)
 
 ### Rollback automatique v3 vers v2
 
-![Rollback terminé](<./captures-tp4/capture collback completed.png>)
+![Rollback terminé](./captures-tp4/02-collback-completed.png)
 
 ### Test chaos
 
-![Drain du worker](<./captures-tp4/capture drain.png>)
+![Drain du worker](./captures-tp4/04-drain.png)
 
-![Redistribution pendant le chaos test](<./captures-tp4/capture chaos.png>)
+![Redistribution pendant le chaos test](./captures-tp4/01-chaos.png)
 
 ## TP5 — Données, sauvegardes et perte du nœud de la base
 
