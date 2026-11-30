@@ -1,0 +1,1 @@
+TOTAL ok=360 ko=0 (interrompu)

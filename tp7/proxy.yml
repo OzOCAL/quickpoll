@@ -1,0 +1,43 @@
+# Stack « proxy » : Traefik, point d'entrée unique du cluster.
+#   docker network create --driver overlay --attachable proxy   (une seule fois)
+#   docker stack deploy -c proxy.yml proxy
+
+services:
+  traefik:
+    image: traefik:v3.6
+    command:
+      - --entrypoints.web.address=:80
+      - --providers.swarm.endpoint=unix:///var/run/docker.sock
+      - --providers.swarm.exposedByDefault=false
+      - --providers.swarm.network=proxy
+      - --api.dashboard=true
+      - --accesslog=true
+    ports:
+      # mode host : le port 8080 n'est ouvert que sur le nœud qui exécute Traefik
+      # (pas de routing mesh), et Traefik voit l'IP source réelle du client.
+      - target: 80
+        published: 8080
+        protocol: tcp
+        mode: host
+    volumes:
+      # lecture seule : Traefik lit l'API Swarm (services, étiquettes) sans pouvoir la modifier
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - proxy
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager   # l'API Swarm ne répond que sur les managers
+      labels:
+        # Étape 8 : tableau de bord sur traefik.localhost
+        traefik.enable: "true"
+        traefik.http.routers.dashboard.rule: Host(`traefik.localhost`)
+        traefik.http.routers.dashboard.entrypoints: web
+        traefik.http.routers.dashboard.service: api@internal
+        # le fournisseur Swarm exige un port, même pour un service interne
+        traefik.http.services.dashboard.loadbalancer.server.port: "8080"
+
+networks:
+  proxy:
+    external: true

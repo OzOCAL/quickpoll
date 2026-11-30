@@ -1,0 +1,6 @@
+== api-v2.1
+  par sévérité : {'MEDIUM': 7, 'LOW': 4}
+  sans correctif : 0
+== front-v1.5
+  par sévérité : {}
+  sans correctif : 0

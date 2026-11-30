@@ -1,0 +1,22 @@
+## FRONT — état initial (conteneur sur worker-01)
+   spec : user="" read_only=false cap_drop=[] | update_config={"Parallelism":1,"FailureAction":"pause","Monitor":5000000000,"MaxFailureRatio":0,"Order":"stop-first"}
+   root         1 nginx: master process nginx -g daemon off;
+   nginx       21 nginx: worker process
+   nginx       22 nginx: worker process
+   nginx       23 nginx: worker process
+   nginx       24 nginx: worker process
+   nginx       25 nginx: worker process
+   nginx       26 nginx: worker process
+   nginx       27 nginx: worker process
+   nginx       28 nginx: worker process
+   CapEff:	00000000a80425fb
+   CapBnd:	00000000a80425fb
+   dossiers où nginx écrit :
+     drwxr-xr-x    1 root     root           140 Nov 30 15:31 /var/cache/nginx
+     drwx------    2 nginx    root            40 Nov 30 15:31 /var/cache/nginx/client_temp
+     drwx------    2 nginx    root            40 Nov 30 15:31 /var/cache/nginx/fastcgi_temp
+     drwx------    2 nginx    root            40 Nov 30 15:31 /var/cache/nginx/proxy_temp
+     drwx------    2 nginx    root            40 Nov 30 15:31 /var/cache/nginx/scgi_temp
+     drwx------    2 nginx    root            40 Nov 30 15:31 /var/cache/nginx/uwsgi_temp
+     -rw-r--r--    1 root     root             2 Nov 30 15:31 /var/run/nginx.pid
+   / : 200

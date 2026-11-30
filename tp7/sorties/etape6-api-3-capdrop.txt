@@ -1,0 +1,9 @@
+## API 3/3 — docker service update --cap-drop ALL quickpoll_api   (63 s)
+   spec : user="1000:1000" read_only=true cap_drop=[ALL] | mise à jour : completed
+quickpoll_api 3/3
+   uid=1000(node) gid=1000(node) groups=1000(node)
+   CapEff:	0000000000000000
+   CapBnd:	0000000000000000
+   /api/results : 200
+   vote : {"queued":"6229c33f-bd21-47e9-8071-ce3bec4845da"}
+   erreurs dans le journal depuis la mise à jour : 0

@@ -1,0 +1,47 @@
+Unable to find image 'postgres:16-alpine' locally
+16-alpine: Pulling from library/postgres
+Digest: sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+Status: Downloaded newer image for postgres:16-alpine
+6:#    ie: file_env 'XYZ_DB_PASSWORD' 'example'
+7:# (will allow for "$XYZ_DB_PASSWORD_FILE" to fill in the value of
+8:#  "$XYZ_DB_PASSWORD" from a file, especially for Docker's secrets feature)
+92:	eval 'initdb --username="$POSTGRES_USER" --pwfile=<(printf "%s\n" "$POSTGRES_PASSWORD") '"$POSTGRES_INITDB_ARGS"' "$@"'
+101:# print large warning if POSTGRES_PASSWORD is long
+102:# error if both POSTGRES_PASSWORD is empty and POSTGRES_HOST_AUTH_METHOD is not 'trust'
+103:# print large warning if POSTGRES_HOST_AUTH_METHOD is set to 'trust'
+104:# assumes database is not set up, ie: [ -z "$DATABASE_ALREADY_EXISTS" ]
+106:	if [ -z "$POSTGRES_PASSWORD" ] && [ 'trust' != "$POSTGRES_HOST_AUTH_METHOD" ]; then
+110:			       You must specify POSTGRES_PASSWORD to a non-empty value for the
+111:			       superuser. For example, "-e POSTGRES_PASSWORD=password" on "docker run".
+113:			       You may also use "POSTGRES_HOST_AUTH_METHOD=trust" to allow all
+116:			       See PostgreSQL documentation about "trust":
+117:			       https://www.postgresql.org/docs/current/auth-trust.html
+121:	if [ 'trust' = "$POSTGRES_HOST_AUTH_METHOD" ]; then
+124:			WARNING: POSTGRES_HOST_AUTH_METHOD has been set to "trust". This will allow
+126:			         a password, even if POSTGRES_PASSWORD is set. See PostgreSQL
+127:			         documentation about "trust":
+128:			         https://www.postgresql.org/docs/current/auth-trust.html
+132:			         It is not recommended to use POSTGRES_HOST_AUTH_METHOD=trust. Replace
+133:			         it with "-e POSTGRES_PASSWORD=password" instead to set a password in
+217:docker_setup_db() {
+235:	file_env 'POSTGRES_PASSWORD'
+242:	declare -g DATABASE_ALREADY_EXISTS
+243:	: "${DATABASE_ALREADY_EXISTS:=}"
+247:		DATABASE_ALREADY_EXISTS='true'
+266:# append POSTGRES_HOST_AUTH_METHOD to pg_hba.conf for "host" connections
+280:		if [ 'trust' = "$POSTGRES_HOST_AUTH_METHOD" ]; then
+281:			printf '# warning trust is enabled for all connections\n'
+282:			printf '# see https://www.postgresql.org/docs/17/auth-trust.html\n'
+285:	} >> "$PGDATA/pg_hba.conf"
+347:		if [ -z "$DATABASE_ALREADY_EXISTS" ]; then
+357:			# PGPASSWORD is required for psql when authentication is required for 'local' connections via pg_hba.conf and is otherwise harmless
+359:			export PGPASSWORD="${PGPASSWORD:-$POSTGRES_PASSWORD}"
+362:			docker_setup_db
+366:			unset PGPASSWORD
+local   all             all                                     trust
+host    all             all             127.0.0.1/32            trust
+host    all             all             ::1/128                 trust
+local   replication     all                                     trust
+host    replication     all             127.0.0.1/32            trust
+host    replication     all             ::1/128                 trust
+host all all all scram-sha-256

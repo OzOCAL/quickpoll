@@ -1,0 +1,14 @@
+15:28:07  === rotation quickpoll_db_password -> quickpoll_db_password_v2 ; total avant : 1982 votes
+15:28:07  secret quickpoll_db_password_v2 créé
+15:28:07  ALTER ROLE quickpoll (connexion avec l'ancien mot de passe)
+          ALTER ROLE
+15:28:18  mise à jour de quickpoll_api
+15:29:15  mise à jour de quickpoll_worker
+15:29:25  mise à jour de quickpoll_backup
+15:29:40  clients à jour
+          old : psql: error: connection to server at "postgres" (10.0.2.8), port 5432 failed: FATAL:  password authentication failed for user "quickpoll"
+          new : connexion OK, 1982 votes
+15:29:43  mise à jour de quickpoll_postgres (redémarre la base)
+15:29:53  postgres relancé
+15:29:58  suppression de l'ancien secret : quickpoll_db_password
+15:29:58  === fin ; total après : 1982 votes

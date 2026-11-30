@@ -1,0 +1,33 @@
+$ docker swarm update --autolock=true   (clé enregistrée dans ~/swarm-tp/swarm-unlock-key.txt, hors dépôt, droits 600, non affichée)
+$ docker info | grep Autolock
+  Autolock Managers: true
+# la clé est-elle dans le dépôt ? 0 fichier(s)
+15:33:25 $ docker restart swarm-tp-manager-2    (= redémarrer Docker sur ce manager)
+15:33:59 # sur manager-2 :
+$ docker node ls
+Error response from daemon: Swarm is encrypted and needs to be unlocked before it can be used. Please use "docker swarm unlock" to unlock it.
+$ docker info | grep -A1 "Swarm:"
+ Swarm: locked
+15:33:59 # sur manager (l'autre manager, resté allumé) :
+$ docker node ls
+Error response from daemon: rpc error: code = Unknown desc = The swarm does not have a leader. It's possible that too few managers are online. Make sure more than half of the managers are online.
+$ docker service scale quickpoll_whoami=4
+quickpoll_whoami: Error response from daemon: rpc error: code = Unknown desc = The swarm does not have a leader. It's possible that too few managers are online. Make sure more than half of the managers are online.
+15:33:59 # application :
+$ curl http://quickpoll.localhost:8080/api/results → 200
+
+15:34:19 $ docker swarm unlock   (clé lue depuis ~/swarm-tp/swarm-unlock-key.txt)
+15:34:33 $ docker node ls (manager)
+manager Ready Active Leader
+manager-2 Ready Drain Reachable
+worker-01 Ready Active 
+worker-02 Ready Active 
+$ docker swarm unlock-key --rotate   (nouvelle clé dans ~/swarm-tp/swarm-unlock-key.txt, ancienne gardée dans .ancienne)
+# clé changée : oui
+$ docker restart swarm-tp-manager-2 ; docker info | grep Swarm:
+ Swarm: locked
+$ docker swarm unlock   (avec l ANCIENNE clé)
+Error response from daemon: swarm could not be unlocked: invalid key provided
+$ docker swarm unlock   (avec la NOUVELLE clé)
+   déverrouillé
+ Swarm: active

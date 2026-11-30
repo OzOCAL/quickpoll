@@ -5,6 +5,7 @@ set -u
 URL="${1:?Usage: $0 URL [N]}"
 N="${2:-250}"
 ok=0; ko=0; i=0
+trap 'printf "TOTAL ok=%s ko=%s (interrompu)\n" "$ok" "$ko"; exit 0' TERM INT
 while [ "$i" -lt "$N" ]; do
   i=$((i + 1))
   code=$(curl -s -m 3 -o /dev/null -w '%{http_code}' "$URL" || true)

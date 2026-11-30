@@ -1,0 +1,33 @@
+$ docker stack deploy -c stack.yml quickpoll
+Ignoring unsupported options: security_opt
+
+Updating service quickpoll_front (id: u1et8naakspgu31yprwox8fvx)
+Updating service quickpoll_whoami (id: we8wznpnsqrnwlbmg8a0mt6bv)
+Updating service quickpoll_api (id: tr48so9lp6wut5ltxdr6o5r4p)
+Updating service quickpoll_worker (id: gr9d4xpl9hypiqvqaqmcx7yjg)
+Updating service quickpoll_redis (id: bjbijml0tlsi5ncr6h69rjijl)
+Updating service quickpoll_backup (id: ixxaw9azxlaztfeijbst5i6jd)
+Updating service quickpoll_postgres (id: 4nf5e550pmlpwgn222dh6u0t2)
+image postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73 could not be accessed on a registry to record
+its digest. Each node will access postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73 independently,
+possibly leading to different nodes running different
+versions of the image.
+
+image postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d could not be accessed on a registry to record
+its digest. Each node will access postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d independently,
+possibly leading to different nodes running different
+versions of the image.
+
+# 43 s plus tard
+quickpoll_api 3/3
+quickpoll_backup 1/1
+quickpoll_front 2/2
+quickpoll_postgres 1/1
+quickpoll_redis 1/1
+quickpoll_whoami 3/3
+quickpoll_worker 1/1
+   postgres : même tâche, non redémarré
+
+   front appliqué : user="" read_only=true cap_drop=[ALL] cap_add=[CAP_CHOWN CAP_NET_BIND_SERVICE CAP_SETGID CAP_SETUID] mounts=tmpfs:/var/cache/nginx tmpfs:/run  privileges={"CredentialSpec":null,"SELinuxContext":null,"NoNewPrivileges":false} | completed
+   sonde /api/results : TOTAL ok=347 ko=0 (interrompu)
+   api appliqué : user="1000:1000" read_only=true cap_drop=[ALL] cap_add=[] privileges={"CredentialSpec":null,"SELinuxContext":null,"NoNewPrivileges":false} | mise à jour : aucune (spec inchangée)

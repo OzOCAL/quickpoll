@@ -1,0 +1,15 @@
+## FRONT 3/3 — docker service update --cap-drop ALL quickpoll_front   (15 s)
+   mise à jour : rollback_completed — rollback completed | cap_drop en vigueur=[]
+quickpoll_front 2/2
+   journal :
+     [emerg] 1#1: chown("/var/cache/nginx/client_temp", 101) failed (1: Operation not permitted)
+     nginx: [emerg] chown("/var/cache/nginx/client_temp", 101) failed (1: Operation not permitted)
+   sonde sur / pendant le test : TOTAL ok=134 ko=0 (interrompu)
+## FRONT 3/3 bis — docker service update --cap-drop ALL --cap-add CAP_CHOWN --cap-add CAP_SETUID --cap-add CAP_SETGID --cap-add CAP_NET_BIND_SERVICE quickpoll_front   (43 s)
+   mise à jour : completed | cap_drop=[ALL] cap_add=[CAP_CHOWN CAP_NET_BIND_SERVICE CAP_SETGID CAP_SETUID]
+quickpoll_front 2/2
+   maître (root) CapEff:	00000000000004c1
+   maître (root) CapBnd:	00000000000004c1
+   worker : nginx CapEff:	0000000000000000
+   / : 200  /api/results : 200
+   sonde sur / pendant la mise à jour : TOTAL ok=360 ko=0 (interrompu)
