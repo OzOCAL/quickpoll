@@ -1,0 +1,33 @@
+# avant (config intégrée à l'image)
+$ curl -sI http://quickpoll.localhost:8080/ → Server: nginx/1.27.5 
+Creating config quickpoll_front_nginx_v1
+Updating service quickpoll_front (id: u1et8naakspgu31yprwox8fvx)
+quickpoll_front 2/2
+# après déploiement de la config v1
+$ curl -sI http://quickpoll.localhost:8080/ → Server: nginx/1.27.5 
+   image=127.0.0.1:5000/quickpoll-front:v1@sha256:4c17d6539349b3126474d01e3648c65fe38d8672573e4806e2e291faf03c9301 configs=quickpoll_front_nginx_v1→/etc/nginx/conf.d/default.conf 
+$ curl -sI … (relevé 10 s plus tard, une fois la mise à jour terminée) → Server: nginx/1.27.5 X-Quickpoll-Config: v1 
+
+# 2e modification, en gardant le même nom de config (quickpoll_front_nginx_v1)
+$ docker stack deploy -c stack.yml quickpoll
+failed to update config quickpoll_front_nginx_v1: Error response from daemon: rpc error: code = InvalidArgument desc = only updates to Labels are allowed
+
+# 2e modification, bien faite : nouveau fichier ET nouveau nom (quickpoll_front_nginx_v2)
+$ docker stack deploy -c stack.yml quickpoll
+Creating config quickpoll_front_nginx_v2
+Updating service quickpoll_front (id: u1et8naakspgu31yprwox8fvx)
+quickpoll_front 2/2
+$ curl -sI … → Server: nginx X-Quickpoll-Config: v2 
+
+# retour arrière
+$ docker service rollback quickpoll_front
+quickpoll_front
+$ curl -sI … → Server: nginx/1.27.5 X-Quickpoll-Config: v1 
+   config utilisée : quickpoll_front_nginx_v1
+$ docker config ls
+quickpoll_backup_script  15 minutes ago
+quickpoll_front_nginx_v1  58 seconds ago
+quickpoll_front_nginx_v2  30 seconds ago
+
+# on revient à la v2, l'état décrit par stack.yml
+$ curl -sI … → Server: nginx X-Quickpoll-Config: v2 

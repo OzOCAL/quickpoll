@@ -1,0 +1,6 @@
+== api-v2
+  total HIGH+CRITICAL : 10 | HIGH avec correctif: 10
+  paquets : brace-expansion(5), pacote(2), ip-address(1), picomatch(1), sigstore(1)
+== front-v1
+  total HIGH+CRITICAL : 77 | CRITICAL avec correctif: 3, HIGH avec correctif: 74
+  paquets : libexpat(13), libxml2(13), libcrypto3(9), libssl3(9), libpng(6), curl(5), libcurl(5), pcre2(4), libxslt(3), musl(2), musl-utils(2), zlib(2), brotli-libs(1), c-ares(1), nghttp2-libs(1), tiff(1)

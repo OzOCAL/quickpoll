@@ -1,0 +1,20 @@
+$ docker info (section Swarm)
+  Is Manager: true
+  Managers: 1
+  Nodes: 3
+  CA Configuration:
+   Expiry Duration: 3 months
+  Autolock Managers: false
+  Root Rotation In Progress: false
+  Node Address: 172.20.0.2
+$ docker node inspect --format "{{.Description.TLSInfo.CertIssuerSubject}}" (encodé)
+   manager : "ready" TrustRoot=-----BEGIN CERTIFICATE-----MIIBajCCARCgAwIBAgIUIMcj+bzL9Imw…
+   worker-01 : "ready" TrustRoot=-----BEGIN CERTIFICATE-----MIIBajCCARCgAwIBAgIUIMcj+bzL9Imw…
+   worker-02 : "ready" TrustRoot=-----BEGIN CERTIFICATE-----MIIBajCCARCgAwIBAgIUIMcj+bzL9Imw…
+# certificats sur disque (openssl)
+== swarm-tp-manager-1
+   nœud : subject=O=dost6cxaohd49772y95gdo3xg, OU=swarm-manager, CN=ueiaiunbsqb0fphvd8ci04qea issuer=CN=swarm-ca notAfter=Feb 28 13:48:00 2027 GMT 
+   CA racine : subject=CN=swarm-ca notAfter=Nov 25 13:43:00 2046 GMT sha256 Fingerprint=74:A6:B8:0F:F4:30:3C:D2:7F:98:F0:79:0D:97:98:D0:C4:CA:BB:36:0F:F6:6B:A4:B8:84:29:CC:6C:C6:9A:45 
+== swarm-tp-worker-01-1
+   nœud : subject=O=dost6cxaohd49772y95gdo3xg, OU=swarm-worker, CN=zngr2if0qemyn20d9ielwrk6s issuer=CN=swarm-ca notAfter=Feb 28 13:48:00 2027 GMT 
+   CA racine : subject=CN=swarm-ca notAfter=Nov 25 13:43:00 2046 GMT sha256 Fingerprint=74:A6:B8:0F:F4:30:3C:D2:7F:98:F0:79:0D:97:98:D0:C4:CA:BB:36:0F:F6:6B:A4:B8:84:29:CC:6C:C6:9A:45 

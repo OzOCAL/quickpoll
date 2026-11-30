@@ -1,0 +1,26 @@
+# TENTATIVE INVALIDE — conservée pour transparence.
+# Mesures prises pendant des mises à jour encore en cours, et pendant un redémarrage
+# involontaire de PostgreSQL (voir README, étape 6, « Autre piège »).
+# Les mesures valides sont dans etape6-api-*.txt.
+
+## API — état initial (stack.yml du TP6)
+   vérif : /api/results=502  / =200  quickpoll_api 0/3
+   mise à jour : rollback_started
+   /app=lecture-seule /tmp=inscriptible CapEff: 0000000000000000 CapBnd: 0000000000000000 uid=1000(node) gid=1000(node) groups=1000(node)
+
+## API 1/3 — $ docker service update --user 1000:1000 quickpoll_api
+   vérif : /api/results=502  / =200  quickpoll_api 0/3
+   mise à jour : rollback_started
+   /app=lecture-seule /tmp=inscriptible CapEff: 0000000000000000 CapBnd: 00000000a80425fb uid=1000(node) gid=1000(node) groups=1000(node),1000(node)
+
+## API 2/3 — $ docker service update --read-only quickpoll_api
+   vérif : /api/results=200  / =200  quickpoll_api 3/3
+   mise à jour : -
+   /app=lecture-seule /tmp=inscriptible CapEff: 0000000000000000 CapBnd: 0000000000000000 uid=1000(node) gid=1000(node) groups=1000(node)
+
+## API 3/3 — $ docker service update --cap-drop ALL quickpoll_api
+   vérif : /api/results=200  / =200  quickpoll_api 3/3
+   mise à jour : -
+   /app=lecture-seule /tmp=inscriptible CapEff: 0000000000000000 CapBnd: 0000000000000000 uid=1000(node) gid=1000(node) groups=1000(node)
+
+   journal : 52 ligne(s) d'erreur

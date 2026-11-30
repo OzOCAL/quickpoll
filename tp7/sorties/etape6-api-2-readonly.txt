@@ -1,0 +1,17 @@
+## API 2/3 — docker service update --read-only quickpoll_api   (63 s)
+   spec : user="1000:1000" read_only=true cap_drop=[] | mise à jour : completed
+quickpoll_api 3/3
+   /app non inscriptible
+   /tmp inscriptible
+   montage racine : overlay / overlay ro,relatime,lowerdir=/var/lib/docker/overlay2/l/52RSTUOCFWLCJAAI7ZFB27PGFU:/var/lib/docker/overlay2/l/HUUQZXHGZCPCWW34GGMZWCELZZ:/var/lib/docker/overlay2/l/JKS7SAZ4CGTSYOVXEGP5VHIXTI:/var/lib/docker/overlay2/l/V7YYO6KLKRK7RKMAURJSHXEBR6:/var/lib/docker/overlay2/l/3ZZJIUQGSVM6UM7WB2UQN4P6ZP:/var/lib/docker/overlay2/l/IYXKVFVUW2MMMQFO53QWXLSJSS:/var/lib/docker/overlay2/l/BSNK5LFEJFIEWU4GDJHYGN5U2F:/var/lib/docker/overlay2/l/3JFZHQXMT2FF4VGIVW65OKLN33:/var/lib/docker/overlay2/l/YJHZRZMY7K3JYHRABF2AJXWRVX,upperdir=/var/lib/docker/overlay2/1b8b6724304b21cdad3a2a28497988f136cd414bf2d7a9d974834a08fe331b70/diff,workdir=/var/lib/docker/overlay2/1b8b6724304b21cdad3a2a28497988f136cd414bf2d7a9d974834a08fe331b70/work 0 0
+   /api/results : 200
+   erreurs dans le journal depuis la mise à jour : 0
+shm /dev/shm tmpfs rw,nosuid,nodev,noexec,relatime,size=65536k
+tmpfs /run/secrets/db_password tmpfs ro,relatime
+
+$ touch /tmp/essai
+touch: /tmp/essai: Read-only file system
+$ touch /app/essai
+touch: /app/essai: Read-only file system
+$ touch /dev/shm/essai
+   écrit

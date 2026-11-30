@@ -1,0 +1,35 @@
+# mot de passe actuel : 24 caractères (jamais affiché)
+## stack.yml          : absent
+## tous les fichiers du dépôt : absent
+## historique Git (git log -p --all) : absent
+## mais d'anciens mots de passe sont dans l'historique Git :
+40c4da6 Agent host session 0958f03e-9b77-4288-8ea5-0d7a6d1c3c94 - baseline checkpoint
+bc93430 Prepare Quickpoll Swarm deployment
+24:      DB_PASSWORD_FILE: /run/secrets/db_password
+70:      DB_PASSWORD_FILE: /run/secrets/db_password
+96:      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+## docker service inspect quickpoll_api : absent
+   ce qu'il montre du secret :
+[{"File":{"Name":"db_password","UID":"0","GID":"0","Mode":292},"SecretID":"hfv8ircscmr9jq0d55zami85v","SecretName":"quickpoll_db_password"}]
+## docker secret inspect quickpoll_db_password : absent
+   champs : Name=quickpoll_db_password Data=[] Created=2026-11-30 13:49:12.709808509 +0000 UTC
+## docker inspect du conteneur API : absent
+## env du conteneur API : absent
+   variables liées : DB_HOST=postgres DB_NAME=quickpoll DB_PASSWORD_FILE=/run/secrets/db_password DB_USER=quickpoll 
+## fichiers du conteneur API (/run/secrets/db_password) : TROUVÉ (1 occurrence(s))
+   total 4
+-r--r--r--    1 root     root            24 Nov 30 15:15 db_password
+   montage : tmpfs /run/secrets/db_password tmpfs ro,relatime 0 0
+   lu par l'utilisateur : uid=1000(node) gid=1000(node) groups=1000(node),1000(node)
+## conteneur FRONT : env absent, /run/secrets : ls: /run/secrets: No such file or directory
+## disque du manager (/var/lib/docker/swarm, état Raft) : absent
+/var/lib/docker/swarm:
+certificates
+docker-state.json
+raft
+state.json
+worker
+
+/var/lib/docker/swarm/raft:
+snap-v3-encrypted
+wal-v3-encrypted

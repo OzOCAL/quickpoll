@@ -1,0 +1,11 @@
+# Vérifications finales du TP7
+- nouveau mot de passe dans le dépôt (fichiers + historique) : absent
+- dans l'env des conteneurs API : absent | dans docker service inspect : absent
+- secrets existants : quickpoll_db_password_v2 
+- votes : {"version":"v2","results":[{"option":"kubernetes","count":659},{"option":"nomad","count":660},{"option":"swarm","count":664}]}
+- autolock : Autolock Managers: true | nœuds : manager=Ready worker-01=Ready worker-02=Ready 
+- API : uid=1000(node) | CapBnd: 0000000000000000 | racine : ro
+- API spec : user=1000:1000 read_only=true cap_drop=[ALL] image=127.0.0.1:5000/quickpoll-api:v2.1
+- front spec : read_only=true cap_drop=[ALL] cap_add=[CAP_CHOWN CAP_NET_BIND_SERVICE CAP_SETGID CAP_SETUID] config=quickpoll_front_nginx_v2 image=127.0.0.1:5000/quickpoll-front:v1.5
+- services : proxy_traefik=1/1 quickpoll_api=3/3 quickpoll_backup=1/1 quickpoll_front=2/2 quickpoll_postgres=1/1 quickpoll_redis=1/1 quickpoll_whoami=3/3 quickpoll_worker=1/1 registry=1/1 
+- clé autolock dans le dépôt : absent

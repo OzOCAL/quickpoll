@@ -1,0 +1,17 @@
+## FRONT 1/3 — docker service update --user 101:101 quickpoll_front   (8 s)
+   mise à jour : paused — update paused due to failure or early termination of task 8dxryzyhl7tax8m8p6vo3y8t2
+quickpoll_front 0/2
+quickpoll_front.1 worker-01 Ready | Ready less than a second ago | 
+quickpoll_front.1 worker-01 Shutdown | Failed less than a second ago | "task: non-zero exit (1)"
+quickpoll_front.1 worker-01 Shutdown | Shutdown 1 second ago | 
+quickpoll_front.1 worker-01 Shutdown | Shutdown 23 minutes ago | 
+   / : 502 (pendant la pause)
+   journal des tâches en échec :
+     2026/11/30 15:54:47 [emerg] 1#1: mkdir() "/var/cache/nginx/client_temp" failed (13: Permission denied)
+     2026/11/30 15:54:47 [warn] 1#1: the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /etc/nginx/nginx.conf:2
+     2026/11/30 15:54:52 [emerg] 1#1: mkdir() "/var/cache/nginx/client_temp" failed (13: Permission denied)
+     2026/11/30 15:54:52 [warn] 1#1: the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /etc/nginx/nginx.conf:2
+     2026/11/30 15:54:53 [emerg] 1#1: mkdir() "/var/cache/nginx/client_temp" failed (13: Permission denied)
+     2026/11/30 15:54:53 [warn] 1#1: the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /etc/nginx/nginx.conf:2
+     nginx: [emerg] mkdir() "/var/cache/nginx/client_temp" failed (13: Permission denied)
+     nginx: [warn] the "user" directive makes sense only if the master process runs with super-user privileges, ignored in /etc/nginx/nginx.conf:2

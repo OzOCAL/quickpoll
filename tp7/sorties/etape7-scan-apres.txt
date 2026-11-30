@@ -1,0 +1,8 @@
+=== api-v2.1
+/scan/api-v2.1.tar (alpine 3.24.4)
+==================================
+Total: 0 (HIGH: 0, CRITICAL: 0)
+=== front-v1.5
+/scan/front-v1.5.tar (alpine 3.21.3)
+====================================
+Total: 0 (HIGH: 0, CRITICAL: 0)

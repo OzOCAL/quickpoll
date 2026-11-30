@@ -1,0 +1,8 @@
+## API — état initial (conteneur sur worker-01)
+   spec : user="" read_only=false cap_drop=[] | mise à jour : completed
+   uid=1000(node) gid=1000(node) groups=1000(node),1000(node)
+   /app non inscriptible
+   /tmp inscriptible
+   CapEff:	0000000000000000
+   CapBnd:	00000000a80425fb
+   /api/results : 200

@@ -1,0 +1,227 @@
+# QuickPoll — stack de production Docker Swarm
+#
+# Préparer le secret avant le déploiement :
+#   head -c 24 /dev/urandom | base64 | tr -d '\n/+=' | docker secret create quickpoll_db_password_v2 -
+
+services:
+  front:
+    image: ${REGISTRY:-127.0.0.1:5000}/quickpoll-front:${FRONT_TAG:-v1}
+    # plus de port publié : seul Traefik (stack proxy) est exposé
+    configs:
+      - source: front_nginx
+        target: /etc/nginx/conf.d/default.conf
+    # Durcissement (étape 6). Le maître nginx de l'image officielle doit démarrer en root :
+    # on garde root, mais avec 4 capacités seulement et une racine en lecture seule.
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true   # test : non pris en charge par stack deploy (voir README)
+    volumes:
+      # les seuls dossiers où nginx écrit
+      - type: tmpfs
+        target: /var/cache/nginx
+      - type: tmpfs
+        target: /run
+    networks:
+      - front
+      - proxy
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+      # le délai entre deux tâches doit dépasser la fenêtre de surveillance,
+      # sinon une image cassée est déployée sur toutes les répliques avant d'être détectée
+      update_config:
+        parallelism: 1
+        delay: 10s
+        monitor: 10s
+        failure_action: rollback
+      labels:
+        traefik.enable: "true"
+        traefik.http.routers.quickpoll.rule: Host(`quickpoll.localhost`)
+        traefik.http.routers.quickpoll.entrypoints: web
+        traefik.http.services.quickpoll.loadbalancer.server.port: "80"
+        # Traefik envoie au VIP du service (équilibrage IPVS de Swarm) au lieu des IP des tâches
+        traefik.swarm.lbswarm: "true"
+
+  whoami:
+    # copie de traefik/whoami:v1.11 dans le registry privé (limite de téléchargement du Docker Hub)
+    image: ${REGISTRY:-127.0.0.1:5000}/whoami:v1.11
+    networks:
+      - proxy
+    deploy:
+      replicas: 3
+      labels:
+        traefik.enable: "true"
+        # whoami.localhost
+        traefik.http.routers.whoami.rule: Host(`whoami.localhost`)
+        traefik.http.routers.whoami.entrypoints: web
+        traefik.http.routers.whoami.service: whoami
+        # quickpoll.localhost/whoami : règle plus longue, donc prioritaire sur le routeur quickpoll
+        traefik.http.routers.whoami-path.rule: Host(`quickpoll.localhost`) && PathPrefix(`/whoami`)
+        traefik.http.routers.whoami-path.entrypoints: web
+        traefik.http.routers.whoami-path.service: whoami
+        traefik.http.routers.whoami-path.middlewares: whoami-strip
+        traefik.http.middlewares.whoami-strip.stripprefix.prefixes: /whoami
+        traefik.http.services.whoami.loadbalancer.server.port: "80"
+
+  api:
+    image: ${REGISTRY:-127.0.0.1:5000}/quickpoll-api:${API_TAG:-v1}
+    environment:
+      DB_HOST: postgres
+      DB_USER: quickpoll
+      DB_NAME: quickpoll
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      REDIS_URL: redis://redis:6379
+    secrets:
+      - source: db_password
+        target: db_password
+    # Durcissement (étape 6) : non root, racine en lecture seule, aucune capacité
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    networks:
+      - front
+      - backend
+    deploy:
+      replicas: 3
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 10
+        window: 60s
+      update_config:
+        parallelism: 1
+        delay: 5s
+        order: start-first
+        failure_action: rollback
+        monitor: 30s
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+        order: start-first
+        monitor: 30s
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          require('http').get('http://127.0.0.1:3000/api/health',
+          r => process.exit(r.statusCode === 200 ? 0 : 1))
+          .on('error', () => process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  worker:
+    image: ${REGISTRY:-127.0.0.1:5000}/quickpoll-worker:${WORKER_TAG:-v1}
+    environment:
+      DB_HOST: postgres
+      DB_USER: quickpoll
+      DB_NAME: quickpoll
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      REDIS_URL: redis://redis:6379
+    secrets:
+      - source: db_password
+        target: db_password
+    networks:
+      - backend
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+
+  redis:
+    # image recopiée dans le registry privé (TP5 : limite de téléchargement du Docker Hub)
+    image: ${REGISTRY:-127.0.0.1:5000}/redis:7-alpine
+    networks:
+      - backend
+    deploy:
+      restart_policy:
+        condition: on-failure
+
+  backup:
+    # épinglée par digest, comme la base : un stack deploy ne la change plus selon l'humeur du Docker Hub
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      DB_HOST: postgres
+      PGUSER: quickpoll
+      PGDATABASE: quickpoll
+      PGPASSWORD_FILE: /run/secrets/db_password
+      INTERVAL: "60"
+      KEEP: "10"
+    secrets:
+      - source: db_password
+        target: db_password
+    configs:
+      - source: backup_script
+        target: /backup.sh
+    volumes:
+      - backups:/backups
+    networks:
+      - backend
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.backup == true
+      restart_policy:
+        condition: on-failure
+
+  postgres:
+    # image épinglée par digest : sinon chaque stack deploy peut changer l'image (tag résolu ou non)
+    # et redémarrer la base
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    environment:
+      POSTGRES_USER: quickpoll
+      POSTGRES_DB: quickpoll
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - source: db_password
+        target: db_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.labels.db == true
+      restart_policy:
+        condition: on-failure
+
+networks:
+  front:
+    driver: overlay
+    attachable: true
+  backend:
+    driver: overlay
+    driver_opts:
+      encrypted: "true"   # IPsec entre les nœuds pour le trafic api/worker/backup <-> postgres/redis
+  proxy:
+    external: true   # créé à l'étape 4, partagé avec la stack proxy (Traefik)
+
+secrets:
+  db_password:
+    external: true
+    # version du secret : on en crée une nouvelle à chaque rotation (un secret est immuable).
+    # Les services gardent la même cible /run/secrets/db_password. Voir rotation.sh.
+    name: quickpoll_db_password_v2
+
+configs:
+  backup_script:
+    file: ./backup.sh
+  front_nginx:
+    # une config est immuable : nouvelle version = nouveau nom (et nouveau fichier)
+    name: quickpoll_front_nginx_v2
+    file: ./configs/front-nginx-v2.conf
+
+volumes:
+  pgdata:
+  backups:

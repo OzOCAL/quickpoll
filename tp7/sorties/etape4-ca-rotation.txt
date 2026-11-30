@@ -1,0 +1,20 @@
+15:32:10 $ docker swarm ca --rotate
+PQQDAgNIADBFAiB1+9wXNT/C9bHYkgIoCbzo0zTejTUe2612HayvyZ34pgIhAPD5
+BSbZZQLCpqoUM+tkoP5JFsYlhtZgffxzktYA/AIs
+-----END CERTIFICATE-----
+15:32:14 rotation terminée
+$ docker node ls
+manager Ready Active Leader
+worker-01 Ready Active 
+worker-02 Ready Active 
+$ docker info | grep "Root Rotation"
+  Root Rotation In Progress: false
+== swarm-tp-manager-1
+   nœud : issuer=CN=swarm-ca notAfter=Feb 28 15:32:00 2027 GMT 
+   CA racine : sha256 Fingerprint=2E:2D:4D:DB:EE:6A:FE:81:AF:6B:35:85:7D:84:9B:7C:93:75:D6:F4:1F:0E:D1:56:EE:7D:71:5B:B9:36:0A:E9 
+== swarm-tp-worker-01-1
+   nœud : issuer=CN=swarm-ca notAfter=Feb 28 15:32:00 2027 GMT 
+   CA racine : sha256 Fingerprint=2E:2D:4D:DB:EE:6A:FE:81:AF:6B:35:85:7D:84:9B:7C:93:75:D6:F4:1F:0E:D1:56:EE:7D:71:5B:B9:36:0A:E9 
+== swarm-tp-worker-02-1
+   nœud : issuer=CN=swarm-ca notAfter=Feb 28 15:32:00 2027 GMT 
+   CA racine : sha256 Fingerprint=2E:2D:4D:DB:EE:6A:FE:81:AF:6B:35:85:7D:84:9B:7C:93:75:D6:F4:1F:0E:D1:56:EE:7D:71:5B:B9:36:0A:E9 

@@ -1,0 +1,8 @@
+# déploiement des images corrigées
+   quickpoll_api → 127.0.0.1:5000/quickpoll-api:v2.1 | completed
+   quickpoll_front → 127.0.0.1:5000/quickpoll-front:v1.5 | completed
+   durée : 105 s
+quickpoll_api 3/3
+quickpoll_front 2/2
+   /api/version : {"version":"v2","host":"405d4bf660f6"}
+   sonde /api/results : TOTAL ok=831 ko=0 (interrompu)
